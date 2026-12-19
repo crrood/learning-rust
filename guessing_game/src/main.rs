@@ -1,25 +1,26 @@
-use guessing_game::{Command, Game, GuessResult, get_input, parse_difficulty, parse_guess};
+use guessing_game::game::{self, GuessResult};
+use guessing_game::input::{self, Command};
 
 fn main() {
     let difficulty = loop {
         println!("Enter a difficulty (easy, medium, hard)");
 
-        let input = get_input();
-        if let Some(difficulty) = parse_difficulty(&input) {
+        let input = input::get_input();
+        if let Some(difficulty) = input::parse_difficulty(&input) {
             break difficulty;
         }
         else {
             println!("{input} is not a valid difficulty");
         }
     };
-    let mut game = Game::new(difficulty);
+    let mut game = game::Game::new(difficulty);
 
     println!("Guess the number!");
 
     loop {
         println!("{} guesses remaining", game.attempts_left());
-        let input = get_input();
-        let Some(command) = parse_guess(&input) else {
+        let input = input::get_input();
+        let Some(command) = input::parse_guess(&input) else {
             println!("{input} is not a valid command");
             continue;
         };
