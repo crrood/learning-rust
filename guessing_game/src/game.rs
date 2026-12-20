@@ -1,7 +1,29 @@
-use std::cmp::Ordering;
-
 use rand::random_range;
+use serde::{Deserialize, Serialize};
+use std::{cmp::Ordering, collections::HashMap};
 
+#[derive(Debug, Serialize, Deserialize)]
+pub struct GameStats {
+    pub wins: HashMap<Difficulty, u8>,
+    pub losses: HashMap<Difficulty, u8>,
+}
+
+impl GameStats {
+    pub fn new() -> Self {
+        Self {
+            wins: HashMap::new(),
+            losses: HashMap::new(),
+        }
+    }
+}
+
+impl Default for GameStats {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Difficulty {
     Easy,
     Medium,
@@ -12,11 +34,14 @@ pub enum GuessResult {
     TooLow,
     TooHigh,
     JustRight,
+    AlreadyGuessed,
 }
 
 pub struct Game {
+    difficulty: Difficulty,
     target: u8,
     attempts_left: u8,
+    guesses: Vec<u8>,
 }
 
 impl Game {
@@ -29,13 +54,20 @@ impl Game {
             Difficulty::Hard => 3,
         };
         Self {
+            difficulty,
             target,
             attempts_left,
+            guesses: Vec::new(),
         }
     }
 
     pub fn give_guess_feedback(&mut self, guess: u8) -> GuessResult {
+        if self.guesses.contains(&guess) {
+            return GuessResult::AlreadyGuessed;
+        }
+
         self.attempts_left = self.attempts_left.saturating_sub(1);
+        self.guesses.push(guess);
         match guess.cmp(&self.target) {
             Ordering::Less => GuessResult::TooLow,
             Ordering::Equal => GuessResult::JustRight,
@@ -45,5 +77,9 @@ impl Game {
 
     pub fn attempts_left(&self) -> u8 {
         self.attempts_left
+    }
+
+    pub fn difficulty(&self) -> Difficulty {
+        self.difficulty
     }
 }

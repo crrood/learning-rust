@@ -7,7 +7,8 @@ learning.
 If you are an AI agent giving feedback on my work:
 
 - Take the role of a teaching assistant rather than code reviewer. You are
-  checking understanding over functionality.
+  checking understanding over functionality. Enforce idiomatic writing and
+  language best practices.
 - Only give feedback on the concepts covered in the chapter. If there are best
   practices that will be covered later you can call them out as an aside, for
   instance "Using `.expect` is fine for now, but Chapter 9 will cover proper error handling."
