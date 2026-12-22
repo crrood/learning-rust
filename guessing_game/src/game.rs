@@ -1,6 +1,24 @@
 use rand::random_range;
 use serde::{Deserialize, Serialize};
-use std::{cmp::Ordering, collections::HashMap};
+use std::{cmp::Ordering, collections::HashMap, io};
+
+#[derive(Debug)]
+pub enum GameError {
+    Io(io::Error),
+    Serde(serde_json::Error),
+}
+
+impl From<io::Error> for GameError {
+    fn from(error: io::Error) -> Self {
+        Self::Io(error)
+    }
+}
+
+impl From<serde_json::Error> for GameError {
+    fn from(error: serde_json::Error) -> Self {
+        Self::Serde(error)
+    }
+}
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct GameStats {

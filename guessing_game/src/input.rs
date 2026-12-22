@@ -1,6 +1,6 @@
 use std::io;
 
-use crate::game::Difficulty;
+use crate::game::{GameError, Difficulty};
 
 pub enum Command {
     Guess(u8),
@@ -8,12 +8,10 @@ pub enum Command {
     Quit,
 }
 
-pub fn get_input() -> String {
+pub fn get_input() -> Result<String, GameError> {
     let mut input = String::new();
-    io::stdin()
-        .read_line(&mut input)
-        .expect("Failed to read line");
-    input.trim().to_lowercase()
+    io::stdin().read_line(&mut input)?;
+    Ok(input.trim().to_lowercase())
 }
 
 pub fn parse_difficulty(input: &str) -> Option<Difficulty> {
