@@ -1,6 +1,8 @@
 use std::io;
 
-use guessing_game::game::{self, GameStats, GuessResult, GameError};
+use guessing_game::game::{
+    self, Difficulty, GameError, GameStats, GuessResult, GuessTarget, TargetType,
+};
 use guessing_game::input::{self, Command};
 use guessing_game::stats::{self};
 
@@ -12,7 +14,7 @@ fn main() {
 }
 
 fn run() -> Result<(), GameError> {
-    let mut stats: GameStats = match stats::read_stats() {
+    let stats: GameStats = match stats::read_stats() {
         Ok(stats) => stats,
         Err(error) => match error.kind() {
             io::ErrorKind::NotFound => {
@@ -41,9 +43,29 @@ fn run() -> Result<(), GameError> {
             println!("{input} is not a valid difficulty");
         }
     };
-    let mut game = game::Game::new(difficulty);
 
-    println!("Guess the number!");
+    loop {
+        println!("Do you want to guess a char or num?");
+
+        let input = input::get_input()?;
+        if let Some(target_type) = input::parse_target_type(&input) {
+            break match target_type {
+                TargetType::Char => run_game::<char>(difficulty, stats),
+                TargetType::Num => run_game::<u8>(difficulty, stats),
+            };
+        } else {
+            println!("{input} is not a valid guess target");
+        }
+    }
+}
+
+fn run_game<T: GuessTarget + std::fmt::Debug + Copy + std::str::FromStr>(
+    difficulty: Difficulty,
+    mut stats: GameStats,
+) -> Result<(), GameError> {
+    let mut game = game::Game::<T>::new(difficulty);
+
+    println!("Guess the target!");
 
     loop {
         println!("{} guesses remaining", game.attempts_left());
@@ -56,7 +78,7 @@ fn run() -> Result<(), GameError> {
         match command {
             Command::Hint => println!("Keep guessing!"),
             Command::Quit => break,
-            Command::Guess(num) => match game.give_guess_feedback(num) {
+            Command::Guess(input) => match game.give_guess_feedback(input) {
                 GuessResult::TooLow => println!("Too low!"),
                 GuessResult::TooHigh => println!("Too high!"),
                 GuessResult::JustRight => {

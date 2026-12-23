@@ -1,9 +1,9 @@
-use std::io;
+use std::{io, str::FromStr};
 
-use crate::game::{GameError, Difficulty};
+use crate::game::{Difficulty, GameError, TargetType};
 
-pub enum Command {
-    Guess(u8),
+pub enum Command<T> {
+    Guess(T),
     Hint,
     Quit,
 }
@@ -23,13 +23,20 @@ pub fn parse_difficulty(input: &str) -> Option<Difficulty> {
     }
 }
 
-pub fn parse_guess(input: &str) -> Option<Command> {
+pub fn parse_target_type(input: &str) -> Option<TargetType> {
+    match input {
+        "char" => Some(TargetType::Char),
+        "num" => Some(TargetType::Num),
+        _ => None,
+    }
+}
+
+pub fn parse_guess<T: FromStr>(input: &str) -> Option<Command<T>> {
     match input {
         "hint" => Some(Command::Hint),
-        "quit" => Some(Command::Quit),
-        "exit" => Some(Command::Quit),
-        other => match other.parse::<u8>() {
-            Ok(num) => Some(Command::Guess(num)),
+        "quit" | "exit" => Some(Command::Quit),
+        other => match other.parse::<T>() {
+            Ok(input) => Some(Command::Guess(input)),
             Err(_) => None,
         },
     }

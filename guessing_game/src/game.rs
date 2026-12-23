@@ -74,17 +74,39 @@ pub enum GuessResult {
     AlreadyGuessed,
 }
 
-pub struct Game {
-    difficulty: Difficulty,
-    target: u8,
-    attempts_left: u8,
-    guesses: Vec<u8>,
+pub enum TargetType {
+    Char,
+    Num,
 }
 
-impl Game {
+pub trait GuessTarget: Ord {
+    fn generate() -> Self;
+}
+
+impl GuessTarget for u8 {
+    fn generate() -> Self {
+        random_range(1..=20)
+    }
+}
+
+impl GuessTarget for char {
+    fn generate() -> Self {
+        random_range(b'a'..=b'z') as char
+    }
+}
+
+pub struct Game<T> {
+    difficulty: Difficulty,
+    target: T,
+    attempts_left: u8,
+    guesses: Vec<T>,
+}
+
+impl<T: GuessTarget + std::fmt::Debug + Copy> Game<T> {
     pub fn new(difficulty: Difficulty) -> Self {
-        let target = random_range(1..=20);
-        println!("The target number is {}", target); // For debugging
+        let target = T::generate();
+        println!("The target is {target:?}"); // For debugging
+
         let attempts_left = match difficulty {
             Difficulty::Easy => 10,
             Difficulty::Medium => 5,
@@ -98,7 +120,7 @@ impl Game {
         }
     }
 
-    pub fn give_guess_feedback(&mut self, guess: u8) -> GuessResult {
+    pub fn give_guess_feedback(&mut self, guess: T) -> GuessResult {
         if self.guesses.contains(&guess) {
             return GuessResult::AlreadyGuessed;
         }
