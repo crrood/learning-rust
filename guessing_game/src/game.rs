@@ -1,6 +1,6 @@
 use rand::random_range;
 use serde::{Deserialize, Serialize};
-use std::{cmp::Ordering, collections::HashMap, io};
+use std::{cmp::Ordering, collections::HashMap, fmt, io};
 
 #[derive(Debug)]
 pub enum GameError {
@@ -17,6 +17,15 @@ impl From<io::Error> for GameError {
 impl From<serde_json::Error> for GameError {
     fn from(error: serde_json::Error) -> Self {
         Self::Serde(error)
+    }
+}
+
+impl fmt::Display for GameError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Io(error) => write!(f, "I/O error: {error}"),
+            Self::Serde(error) => write!(f, "Serialization error: {error}"),
+        }
     }
 }
 
@@ -46,6 +55,16 @@ pub enum Difficulty {
     Easy,
     Medium,
     Hard,
+}
+
+impl fmt::Display for Difficulty {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Easy => write!(f, "Easy"),
+            Self::Medium => write!(f, "Medium"),
+            Self::Hard => write!(f, "Hard"),
+        }
+    }
 }
 
 pub enum GuessResult {
