@@ -1,6 +1,6 @@
 use rand::random_range;
 use serde::{Deserialize, Serialize};
-use std::{cmp::Ordering, collections::HashMap, fmt, io};
+use std::{cmp::Ordering, collections::HashMap, fmt, fmt::Debug, hash::Hash, io};
 
 #[derive(Debug)]
 pub enum GameError {
@@ -57,6 +57,16 @@ pub enum Difficulty {
     Hard,
 }
 
+impl Difficulty {
+    fn attempts(&self) -> u8 {
+        match self {
+            Difficulty::Easy => 10,
+            Difficulty::Medium => 5,
+            Difficulty::Hard => 3,
+        }
+    }
+}
+
 impl fmt::Display for Difficulty {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -66,7 +76,6 @@ impl fmt::Display for Difficulty {
         }
     }
 }
-
 pub enum GuessResult {
     TooLow,
     TooHigh,
@@ -74,6 +83,7 @@ pub enum GuessResult {
     AlreadyGuessed,
 }
 
+#[derive(PartialEq, Eq, Debug)]
 pub enum TargetType {
     Char,
     Num,
@@ -83,9 +93,10 @@ pub trait GuessTarget: Ord {
     fn generate() -> Self;
 }
 
+const MAX_TARGET_NUMBER: u8 = 20;
 impl GuessTarget for u8 {
     fn generate() -> Self {
-        random_range(1..=20)
+        random_range(1..=MAX_TARGET_NUMBER)
     }
 }
 
@@ -102,20 +113,15 @@ pub struct Game<T> {
     guesses: Vec<T>,
 }
 
-impl<T: GuessTarget + std::fmt::Debug + Copy> Game<T> {
+impl<T: GuessTarget + Debug + Copy> Game<T> {
     pub fn new(difficulty: Difficulty) -> Self {
         let target = T::generate();
         println!("The target is {target:?}"); // For debugging
 
-        let attempts_left = match difficulty {
-            Difficulty::Easy => 10,
-            Difficulty::Medium => 5,
-            Difficulty::Hard => 3,
-        };
         Self {
             difficulty,
             target,
-            attempts_left,
+            attempts_left: difficulty.attempts(),
             guesses: Vec::new(),
         }
     }
@@ -140,5 +146,45 @@ impl<T: GuessTarget + std::fmt::Debug + Copy> Game<T> {
 
     pub fn difficulty(&self) -> Difficulty {
         self.difficulty
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn attempts_set_correctly() {
+        assert_eq!(Game::<u8>::new(Difficulty::Easy).attempts_left(), Difficulty::Easy.attempts());
+        assert_eq!(Game::<u8>::new(Difficulty::Medium).attempts_left(), Difficulty::Medium.attempts());
+        assert_eq!(Game::<u8>::new(Difficulty::Hard).attempts_left(), Difficulty::Hard.attempts());
+    }
+
+    #[test]
+    fn attempts_left_decrements() {
+        let mut game = Game::<u8>::new(Difficulty::Hard);
+        game.target = 0;
+        game.give_guess_feedback(1);
+        assert_eq!(game.attempts_left(), game.difficulty().attempts() - 1);
+    }
+
+    #[test]
+    fn duplicate_guesses_dont_count() {
+        let mut game = Game::<u8>::new(Difficulty::Hard);
+        game.target = 0;
+        for _ in 0..3 {
+            game.give_guess_feedback(1);
+        }
+        assert_eq!(game.attempts_left(), game.difficulty().attempts() - 1);
+    }
+
+    #[test]
+    fn attempts_left_is_never_negative() {
+        let mut game = Game::<u8>::new(Difficulty::Hard);
+        game.target = 0;
+        for i in 0..game.difficulty().attempts() + 1 {
+            game.give_guess_feedback(i + 1);
+        }
+        assert_eq!(game.attempts_left(), 0);
     }
 }

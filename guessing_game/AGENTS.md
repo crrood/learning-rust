@@ -15,6 +15,9 @@ If you are an AI agent giving feedback on my work:
 - Don't give feedback on the functionality of the program unless it's critical.
   This is a toy example meant for learning.
 
+I'm coming from primarily a Python / Typescript background, with a bit of Java
+and C from the early 2010's.
+
 Here are the exercises:
 
 ## Evolve the Guessing Game (Chapters 3–11)
